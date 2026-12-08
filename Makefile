@@ -3,9 +3,13 @@ CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -Iinclude
 OBJCFLAGS = -fobjc-arc -O2 -Wall -Wextra -Werror -Iinclude -Iservice
 USBFRAMEWORKS = -framework IOKit -framework CoreFoundation
 
-all: diagnostics build/toneport-service build/app.stamp build/driver.stamp
+all: build/ux2-control diagnostics build/toneport-service build/app.stamp build/driver.stamp
 
 diagnostics: build/ux2-probe build/ux2-meters build/ux2-capture
+
+build/ux2-control: tools/ux2-control.m
+	mkdir -p build
+	$(CC) $(OBJCFLAGS) $< -framework Foundation -o $@
 
 build/ux2-probe: src/probe.c
 	mkdir -p build
@@ -37,7 +41,7 @@ build/shared-test: tests/shared.c include/UX2Shared.h
 build/engine-test: tests/engine_test.c build/engine.o
 	$(CC) $(CFLAGS) $< build/engine.o $(USBFRAMEWORKS) -o $@
 
-build/app.stamp: app/main.m app/UX2Views.m app/UX2Views.h app/icon.m app/Info.plist app/build.sh
+build/app.stamp: app/main.m app/UX2Views.m app/UX2Views.h app/icon.m app/Assets/ux2-front.png app/Assets/ux2-rear.png app/Info.plist app/build.sh
 	sh app/build.sh
 	touch $@
 
@@ -49,6 +53,7 @@ check: all build/settings-test build/shared-test build/engine-test
 	./build/ux2-meters --self-test
 	./build/ux2-capture --self-test
 	./build/settings-test
+	./build/ux2-control --self-test
 	./build/shared-test
 	./build/engine-test
 	./build/haltest

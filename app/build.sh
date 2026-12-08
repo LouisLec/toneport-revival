@@ -6,6 +6,8 @@ OUTPUT_DIR=${1:-"$ROOT_DIR/build/TonePort Revival.app"}
 mkdir -p "$OUTPUT_DIR/Contents/MacOS"
 xcrun clang -fobjc-arc -O2 -Wall -Wextra -Werror -mmacosx-version-min=13.0 \
   -framework Cocoa "$APP_DIR/main.m" "$APP_DIR/UX2Views.m" -o "$OUTPUT_DIR/Contents/MacOS/TonePort Revival"
+mkdir -p "$OUTPUT_DIR/Contents/Resources"
+cp "$APP_DIR/Assets/ux2-front.png" "$APP_DIR/Assets/ux2-rear.png" "$OUTPUT_DIR/Contents/Resources/"
 ICONSET="$ROOT_DIR/build/Revival.iconset"
 mkdir -p "$ICONSET" "$OUTPUT_DIR/Contents/Resources"
 xcrun clang -fobjc-arc -O2 -Wall -Wextra -Werror -framework Cocoa "$APP_DIR/icon.m" -o "$ROOT_DIR/build/render-icon"

@@ -73,7 +73,8 @@ Custom drawing is isolated in `UX2Views.h/m`: physical-port reference, software
 routing diagram and read-only input dBFS meters. The UI never simulates hardware
 gain, phantom-power or independent headphone/output routing controls.
 
-The device rendering is original vector artwork guided by UX2 photographs. No
-third-party photo is bundled. Illustrated needles show digital input levels,
+The 0.4 device rendering uses textured AI-assisted bitmap assets guided by UX2
+photographs. No third-party reference photo is bundled. See Assets/README.md for
+provenance and exact prompts. Illustrated needles show digital input levels,
 independently of the physical needle selector. The application icon is rendered
 offscreen at build time from `icon.m` and packaged as a multi-resolution ICNS.

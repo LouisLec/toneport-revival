@@ -4,7 +4,7 @@ Pilote et application indépendants pour **Line 6 TonePort UX2** (`0e41:4142`) s
 macOS Apple Silicon. Le projet utilise un service USB en espace utilisateur et
 un plug-in Core Audio ; il ne remplace ni ne modifie l'extension noyau Line 6.
 
-**Version locale expérimentale 0.3.0.** La capture USB de dix secondes a été
+**Version locale expérimentale 0.4.0.** La capture USB de dix secondes a été
 validée sur une vraie UX2 sous macOS 26.7.3. Le service continu, le pilote Core
 Audio et l'application sont compilés et testés hors matériel ; leur validation
 ensemble après installation reste nécessaire. La lecture audio et les aiguilles
@@ -48,7 +48,8 @@ L’application utilise AppKit, une barre d’outils macOS et des contrôles sys
 La navigation façade/arrière utilise `NSGlassEffectView` (Liquid Glass) sous
 macOS 26, avec un matériau natif de remplacement sur les versions antérieures.
 Les repères des prises séparent les microphones et Norm/Pad en façade des
-entrées ligne et sorties arrière. Le dessin est un repérage simplifié.
+entrées ligne et sorties arrière. Les visuels texturés sont des représentations assistées par IA, guidées par les photos
+du modèle rouge original ; les aiguilles numériques sont dessinées séparément.
 Les jauges numériques indiquent le niveau d’entrée en dBFS ; elles ne règlent pas
 le gain analogique. Gain, +48 V et volumes casque/enceintes restent sur la carte.
 
@@ -147,3 +148,18 @@ GPL-2.0-only, sauf mention compatible dans un fichier. Voir `LICENSE` et `NOTICE
 Le pilote Linux [sound/usb/line6](https://github.com/torvalds/linux/tree/master/sound/usb/line6)
 est la référence pour l'initialisation USB. Aucun binaire propriétaire Line 6,
 firmware, code DSP propriétaire ou désassemblage n'est redistribué.
+
+
+## Migration locale depuis l’ancien Line 6
+
+La sauvegarde officielle et les commandes de retrait/restauration sont décrites
+ dans `research/legacy-removal.md`. Elles restent locales ; les binaires officiels
+ne sont jamais inclus dans Git ni dans le paquet. Pour cette machine de développement,
+`sudo /bin/sh tools/update-local.sh` installe le paquet construit, sauvegarde puis
+retire les trois composants officiels et confirme via XPC `mic` + `left-mono`.
+Ce script nécessite les droits administrateur et interrompt brièvement l’audio.
+Quitter les anciennes fenêtres avant de le lancer, puis rouvrir l’application
+installée. Il conserve les originaux et ne force aucun redémarrage.
+
+Pour une modification visuelle seule, suivre `app/DEVELOPMENT.md` : compiler et
+relancer le bundle de développement suffit, sans réinstaller le service audio.

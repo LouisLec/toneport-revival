@@ -154,13 +154,13 @@
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     (void)notification;
     [self menus];
-    self.window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,980,760)
+    self.window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1060,820)
         styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskResizable
         backing:NSBackingStoreBuffered defer:NO];
     self.window.title=@"TonePort Revival";
     self.window.subtitle=@"Interface audio";
     self.window.releasedWhenClosed=NO;
-    self.window.contentMinSize=NSMakeSize(900,650);
+    self.window.contentMinSize=NSMakeSize(1000,700);
     self.window.toolbarStyle=NSWindowToolbarStyleUnified;
     NSToolbar *toolbar=[[NSToolbar alloc] initWithIdentifier:@"TonePortToolbar"];
     toolbar.delegate=self; toolbar.displayMode=NSToolbarDisplayModeIconOnly;
@@ -185,17 +185,17 @@
     deviceHeading.alignment=NSLayoutAttributeCenterY;
     deviceHeading.distribution=NSStackViewDistributionEqualSpacing;
     self.deviceView=[[UX2DeviceView alloc] initWithFrame:NSZeroRect];
-    [self.deviceView.heightAnchor constraintEqualToConstant:245].active=YES;
+    [self.deviceView.heightAnchor constraintEqualToConstant:330].active=YES;
     self.routingView=[[UX2RoutingView alloc] initWithFrame:NSZeroRect];
     self.routingView.accessibilityLabel=@"Chemin du signal vers le Mac. Routage en attente.";
     [self.routingView.heightAnchor constraintEqualToConstant:110].active=YES;
-    NSTextField *deviceHelp=[self note:@"Les prises surlignées correspondent à la source choisie. Gain et +48 V se règlent sur la carte."];
+    NSTextField *deviceHelp=[self note:@"Façade : microphones et instrument. Arrière : entrées ligne et sorties. Gain et +48 V se règlent sur la carte."];
     NSStackView *left=[self vertical:@[deviceHeading,self.deviceView,deviceHelp,[self separator],
         [self label:@"Vers le Mac" size:15 weight:NSFontWeightSemibold],self.routingView,
         [self separator],[self label:@"Écoute" size:15 weight:NSFontWeightSemibold],
         [self note:@"Le casque et les sorties Analog Out diffusent le même son stéréo. Leurs volumes se règlent séparément sur la carte."],
         [self note:@"Pour entendre votre micro, activez l’écoute de la piste dans votre logiciel audio."]] spacing:12];
-    [left.widthAnchor constraintEqualToConstant:540].active=YES;
+    [left.widthAnchor constraintEqualToConstant:600].active=YES;
 
     self.sourcePopup=[[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
     NSArray *sourceNames=@[@"Microphones · XLR en façade",@"Instrument · Norm / Pad",@"Ligne · entrées arrière",@"Instrument + micro"];

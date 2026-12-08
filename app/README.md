@@ -78,3 +78,17 @@ photographs. No third-party reference photo is bundled. See Assets/README.md for
 provenance and exact prompts. Illustrated needles show digital input levels,
 independently of the physical needle selector. The application icon is rendered
 offscreen at build time from `icon.m` and packaged as a multi-resolution ICNS.
+
+## Selection overlays and localization (0.5)
+
+Cyan contours use acknowledged source/channelMode, never audio amplitude or
+presumed cable insertion. Mic/line channel duplication narrows the contour to
+channel1 or2; Norm/Pad is one group; Inst & Mic1 marks the documented source group
+without asserting the mixed digital channel assignment. Disconnected contours
+are dashed; loss of the service clears source confirmation. The photographed
+48V LED is covered by a neutral question mark because no readback is established.
+
+`UX2L` uses native bundle localization. French/English tables live under
+Resources/*.lproj; development region French. tests/selection.m covers mapping;
+tools/check-localization.py checks both dictionaries, coverage and placeholders.
+Raw backend diagnostic tooltips and developer command-line tools are not translated.

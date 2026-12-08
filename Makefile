@@ -1,6 +1,6 @@
 CC = xcrun clang
-CFLAGS = -std=c11 -O2 -Wall -Wextra -Werror -Iinclude
-OBJCFLAGS = -fobjc-arc -O2 -Wall -Wextra -Werror -Iinclude -Iservice
+CFLAGS = -mmacosx-version-min=13.0 -std=c11 -O2 -Wall -Wextra -Werror -Iinclude
+OBJCFLAGS = -mmacosx-version-min=13.0 -fobjc-arc -O2 -Wall -Wextra -Werror -Iinclude -Iservice
 USBFRAMEWORKS = -framework IOKit -framework CoreFoundation
 
 all: build/ux2-control diagnostics build/toneport-service build/app.stamp build/driver.stamp
@@ -41,7 +41,11 @@ build/shared-test: tests/shared.c include/UX2Shared.h
 build/engine-test: tests/engine_test.c build/engine.o
 	$(CC) $(CFLAGS) $< build/engine.o $(USBFRAMEWORKS) -o $@
 
-build/app.stamp: app/main.m app/UX2Views.m app/UX2Views.h app/icon.m app/Assets/ux2-front.png app/Assets/ux2-rear.png app/Info.plist app/build.sh
+build/selection-test: tests/selection.m app/UX2Views.m app/UX2Views.h app/Localization.h
+	mkdir -p build
+	$(CC) $(OBJCFLAGS) tests/selection.m app/UX2Views.m -framework Cocoa -o $@
+
+build/app.stamp: app/main.m app/Localization.h $(wildcard app/Resources/*.lproj/*.strings) app/UX2Views.m app/UX2Views.h app/icon.m app/Assets/ux2-front.png app/Assets/ux2-rear.png app/Info.plist app/build.sh
 	sh app/build.sh
 	touch $@
 
@@ -49,10 +53,12 @@ build/driver.stamp: driver/UX2HAL.c driver/Info.plist driver/build.sh include/UX
 	sh driver/build.sh
 	touch $@
 
-check: all build/settings-test build/shared-test build/engine-test
+check: all build/settings-test build/shared-test build/engine-test build/selection-test
 	./build/ux2-meters --self-test
 	./build/ux2-capture --self-test
 	./build/settings-test
+	./build/selection-test
+	python3 tools/check-localization.py
 	./build/ux2-control --self-test
 	./build/shared-test
 	./build/engine-test

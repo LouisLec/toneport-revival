@@ -3,6 +3,7 @@
 #import <math.h>
 
 #import "UX2Views.h"
+#import "Localization.h"
 
 @interface UX2DocumentView : NSView
 @end
@@ -125,9 +126,9 @@
 - (NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)identifier willBeInsertedIntoToolbar:(BOOL)inserted {
     (void)toolbar; (void)inserted;
     NSToolbarItem *item=[[NSToolbarItem alloc] initWithItemIdentifier:identifier];
-    item.label=@"Audio et MIDI"; item.paletteLabel=@"Configuration audio et MIDI";
-    item.toolTip=@"Ouvrir Configuration audio et MIDI";
-    item.image=[NSImage imageWithSystemSymbolName:@"slider.horizontal.3" accessibilityDescription:@"Configuration audio et MIDI"];
+    item.label=UX2L(@"Audio et MIDI"); item.paletteLabel=UX2L(@"Configuration audio et MIDI");
+    item.toolTip=UX2L(@"Ouvrir Configuration audio et MIDI");
+    item.image=[NSImage imageWithSystemSymbolName:@"slider.horizontal.3" accessibilityDescription:UX2L(@"Configuration audio et MIDI")];
     item.target=self; item.action=@selector(openAudio:);
     return item;
 }
@@ -136,14 +137,14 @@
     NSMenuItem *appItem = [NSMenuItem new];
     [bar addItem:appItem];
     NSMenu *appMenu = [NSMenu new];
-    [appMenu addItemWithTitle:@"À propos de TonePort Revival" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+    [appMenu addItemWithTitle:UX2L(@"À propos de TonePort Revival") action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [appMenu addItem:NSMenuItem.separatorItem];
-    [appMenu addItemWithTitle:@"Masquer TonePort Revival" action:@selector(hide:) keyEquivalent:@"h"];
-    [appMenu addItemWithTitle:@"Quitter TonePort Revival" action:@selector(terminate:) keyEquivalent:@"q"];
+    [appMenu addItemWithTitle:UX2L(@"Masquer TonePort Revival") action:@selector(hide:) keyEquivalent:@"h"];
+    [appMenu addItemWithTitle:UX2L(@"Quitter TonePort Revival") action:@selector(terminate:) keyEquivalent:@"q"];
     appItem.submenu = appMenu;
-    NSMenuItem *windowItem = [[NSMenuItem alloc] initWithTitle:@"Fenêtre" action:nil keyEquivalent:@""];
-    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Fenêtre"];
-    [windowMenu addItemWithTitle:@"Réduire" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    NSMenuItem *windowItem = [[NSMenuItem alloc] initWithTitle:UX2L(@"Fenêtre") action:nil keyEquivalent:@""];
+    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:UX2L(@"Fenêtre")];
+    [windowMenu addItemWithTitle:UX2L(@"Réduire") action:@selector(performMiniaturize:) keyEquivalent:@"m"];
     NSMenuItem *show = [windowMenu addItemWithTitle:@"TonePort Revival" action:@selector(showWindow:) keyEquivalent:@"0"];
     show.target = self;
     windowItem.submenu = windowMenu;
@@ -158,7 +159,7 @@
         styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskResizable
         backing:NSBackingStoreBuffered defer:NO];
     self.window.title=@"TonePort Revival";
-    self.window.subtitle=@"Interface audio";
+    self.window.subtitle=UX2L(@"Interface audio");
     self.window.releasedWhenClosed=NO;
     self.window.contentMinSize=NSMakeSize(1000,700);
     self.window.toolbarStyle=NSWindowToolbarStyleUnified;
@@ -166,80 +167,80 @@
     toolbar.delegate=self; toolbar.displayMode=NSToolbarDisplayModeIconOnly;
     toolbar.allowsUserCustomization=NO; self.window.toolbar=toolbar;
 
-    self.statusLabel=[self label:@"Connexion…" size:12 weight:NSFontWeightMedium];
-    self.detailLabel=[self note:@"Recherche de votre interface audio."];
+    self.statusLabel=[self label:UX2L(@"Connexion…") size:12 weight:NSFontWeightMedium];
+    self.detailLabel=[self note:UX2L(@"Recherche de votre interface audio.")];
     NSTextField *title=[self label:@"TonePort UX2" size:28 weight:NSFontWeightBold];
     NSStackView *heading=[NSStackView stackViewWithViews:@[title,self.statusLabel]];
     heading.orientation=NSUserInterfaceLayoutOrientationHorizontal;
     heading.alignment=NSLayoutAttributeCenterY; heading.distribution=NSStackViewDistributionEqualSpacing;
     NSStackView *header=[self vertical:@[heading,self.detailLabel] spacing:7];
 
-    self.faceSelector=[NSSegmentedControl segmentedControlWithLabels:@[@"Façade",@"Arrière"] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(changeFace:)];
+    self.faceSelector=[NSSegmentedControl segmentedControlWithLabels:@[UX2L(@"Façade"),UX2L(@"Arrière")] trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(changeFace:)];
     self.faceSelector.segmentStyle=NSSegmentStyleRounded;
     self.faceSelector.selectedSegment=0;
-    self.faceSelector.accessibilityLabel=@"Vue des prises de la TonePort";
+    self.faceSelector.accessibilityLabel=UX2L(@"Vue des prises de la TonePort");
     [self.faceSelector setWidth:92 forSegment:0]; [self.faceSelector setWidth:92 forSegment:1];
     NSView *navigation=[self glassNavigation:self.faceSelector];
-    NSStackView *deviceHeading=[NSStackView stackViewWithViews:@[[self label:@"Votre interface" size:15 weight:NSFontWeightSemibold],navigation]];
+    NSStackView *deviceHeading=[NSStackView stackViewWithViews:@[[self label:UX2L(@"Votre interface") size:15 weight:NSFontWeightSemibold],navigation]];
     deviceHeading.orientation=NSUserInterfaceLayoutOrientationHorizontal;
     deviceHeading.alignment=NSLayoutAttributeCenterY;
     deviceHeading.distribution=NSStackViewDistributionEqualSpacing;
     self.deviceView=[[UX2DeviceView alloc] initWithFrame:NSZeroRect];
     [self.deviceView.heightAnchor constraintEqualToConstant:330].active=YES;
     self.routingView=[[UX2RoutingView alloc] initWithFrame:NSZeroRect];
-    self.routingView.accessibilityLabel=@"Chemin du signal vers le Mac. Routage en attente.";
+    self.routingView.accessibilityLabel=UX2L(@"Chemin du signal vers le Mac. Routage en attente.");
     [self.routingView.heightAnchor constraintEqualToConstant:110].active=YES;
-    NSTextField *deviceHelp=[self note:@"Façade : microphones et instrument. Arrière : entrées ligne et sorties. Gain et +48 V se règlent sur la carte."];
+    NSTextField *deviceHelp=[self note:UX2L(@"Façade : microphones et instrument. Arrière : entrées ligne et sorties. Gain et +48 V se règlent sur la carte.")];
     NSStackView *left=[self vertical:@[deviceHeading,self.deviceView,deviceHelp,[self separator],
-        [self label:@"Vers le Mac" size:15 weight:NSFontWeightSemibold],self.routingView,
-        [self separator],[self label:@"Écoute" size:15 weight:NSFontWeightSemibold],
-        [self note:@"Le casque et les sorties Analog Out diffusent le même son stéréo. Leurs volumes se règlent séparément sur la carte."],
-        [self note:@"Pour entendre votre micro, activez l’écoute de la piste dans votre logiciel audio."]] spacing:12];
+        [self label:UX2L(@"Vers le Mac") size:15 weight:NSFontWeightSemibold],self.routingView,
+        [self separator],[self label:UX2L(@"Écoute") size:15 weight:NSFontWeightSemibold],
+        [self note:UX2L(@"Le casque et les sorties Analog Out diffusent le même son stéréo. Leurs volumes se règlent séparément sur la carte.")],
+        [self note:UX2L(@"Pour entendre votre micro, activez l’écoute de la piste dans votre logiciel audio.")]] spacing:12];
     [left.widthAnchor constraintEqualToConstant:600].active=YES;
 
     self.sourcePopup=[[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
-    NSArray *sourceNames=@[@"Microphones · XLR en façade",@"Instrument · Norm / Pad",@"Ligne · entrées arrière",@"Instrument + micro"];
+    NSArray *sourceNames=@[UX2L(@"Microphones · XLR en façade"),UX2L(@"Instrument · Norm / Pad"),UX2L(@"Ligne · entrées arrière"),UX2L(@"Instrument + micro")];
     NSArray *sourceKeys=@[@"mic",@"instrument",@"line",@"inst-mic"];
     for (NSUInteger i=0;i<sourceNames.count;i++) {
         [self.sourcePopup addItemWithTitle:sourceNames[i]];
         self.sourcePopup.lastItem.representedObject=sourceKeys[i];
     }
     self.sourcePopup.target=self; self.sourcePopup.action=@selector(changeSource:);
-    self.sourcePopup.accessibilityLabel=@"Source d’entrée audio";
+    self.sourcePopup.accessibilityLabel=UX2L(@"Source d’entrée audio");
     self.routingPopup=[[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
-    NSArray *routingNames=@[@"Séparés · 1 gauche, 2 droite",@"Mono · canal 1 des deux côtés",@"Mono · canal 2 des deux côtés",@"Inversés · 2 gauche, 1 droite"];
+    NSArray *routingNames=@[UX2L(@"Séparés · 1 gauche, 2 droite"),UX2L(@"Mono · canal 1 des deux côtés"),UX2L(@"Mono · canal 2 des deux côtés"),UX2L(@"Inversés · 2 gauche, 1 droite")];
     NSArray *routingKeys=@[@"stereo",@"left-mono",@"right-mono",@"swap"];
     for (NSUInteger i=0;i<routingNames.count;i++) {
         [self.routingPopup addItemWithTitle:routingNames[i]];
         self.routingPopup.lastItem.representedObject=routingKeys[i];
     }
     self.routingPopup.target=self; self.routingPopup.action=@selector(changeRouting:);
-    self.routingPopup.accessibilityLabel=@"Répartition des canaux vers le Mac";
-    self.routingHelp=[self note:@"Choisissez comment répartir les deux canaux reçus de la carte."];
+    self.routingPopup.accessibilityLabel=UX2L(@"Répartition des canaux vers le Mac");
+    self.routingHelp=[self note:UX2L(@"Choisissez comment répartir les deux canaux reçus de la carte.")];
     self.meterPopup=[[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
-    NSArray *meterNames=@[@"Niveau d’entrée",@"Niveau de sortie",@"Éteints"];
+    NSArray *meterNames=@[UX2L(@"Niveau d’entrée"),UX2L(@"Niveau de sortie"),UX2L(@"Éteints")];
     NSArray *meterKeys=@[@"input",@"output",@"off"];
     for (NSUInteger i=0;i<meterNames.count;i++) {
         [self.meterPopup addItemWithTitle:meterNames[i]];
         self.meterPopup.lastItem.representedObject=meterKeys[i];
     }
     self.meterPopup.target=self; self.meterPopup.action=@selector(changeMeters:);
-    self.meterPopup.accessibilityLabel=@"Signal des aiguilles physiques";
+    self.meterPopup.accessibilityLabel=UX2L(@"Signal des aiguilles physiques");
     for (NSPopUpButton *popup in @[self.sourcePopup,self.routingPopup,self.meterPopup]) {
         [popup selectItem:nil]; popup.enabled=NO;
         popup.controlSize=NSControlSizeRegular;
         [popup setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     }
-    self.leftLevel=[self level:@"Gauche · 1"];
-    self.rightLevel=[self level:@"Droite · 2"];
-    self.errorLabel=[self note:@"Les réglages sont conservés pour la prochaine connexion."];
+    self.leftLevel=[self level:UX2L(@"Gauche · 1")];
+    self.rightLevel=[self level:UX2L(@"Droite · 2")];
+    self.errorLabel=[self note:UX2L(@"Les réglages sont conservés pour la prochaine connexion.")];
     NSStackView *inspectorContent=[self vertical:@[
-        [self label:@"Configuration" size:17 weight:NSFontWeightSemibold],
-        [self label:@"Source d’entrée" size:12 weight:NSFontWeightMedium],self.sourcePopup,
-        [self label:@"Répartition" size:12 weight:NSFontWeightMedium],self.routingPopup,self.routingHelp,
-        [self separator],[self label:@"Niveaux reçus par le Mac" size:13 weight:NSFontWeightSemibold],
+        [self label:UX2L(@"Configuration") size:17 weight:NSFontWeightSemibold],
+        [self label:UX2L(@"Source d’entrée") size:12 weight:NSFontWeightMedium],self.sourcePopup,
+        [self label:UX2L(@"Répartition") size:12 weight:NSFontWeightMedium],self.routingPopup,self.routingHelp,
+        [self separator],[self label:UX2L(@"Niveaux reçus par le Mac") size:13 weight:NSFontWeightSemibold],
         self.leftLevel,self.rightLevel,
-        [self separator],[self label:@"Aiguilles physiques" size:12 weight:NSFontWeightMedium],self.meterPopup,
+        [self separator],[self label:UX2L(@"Aiguilles physiques") size:12 weight:NSFontWeightMedium],self.meterPopup,
         [self separator],self.errorLabel] spacing:12];
     NSView *inspector=[self inspector:inspectorContent];
     [inspector.widthAnchor constraintGreaterThanOrEqualToConstant:272].active=YES;
@@ -283,7 +284,7 @@
 - (UX2LevelView *)level:(NSString *)name {
     UX2LevelView *level=[[UX2LevelView alloc] initWithFrame:NSZeroRect];
     level.channelName=name; level.doubleValue=-60;
-    level.accessibilityLabel=[@"Niveau d’entrée " stringByAppendingString:name];
+    level.accessibilityLabel=[NSString stringWithFormat:UX2L(@"Niveau d’entrée %@"),name];
     [level.heightAnchor constraintEqualToConstant:54].active=YES;
     return level;
 }
@@ -304,7 +305,7 @@
     (void)sender;
     NSURL *url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:@"com.apple.audio.AudioMIDISetup"];
     if (url) [NSWorkspace.sharedWorkspace openApplicationAtURL:url configuration:NSWorkspaceOpenConfiguration.configuration completionHandler:nil];
-    else self.errorLabel.stringValue = @"Configuration audio et MIDI est introuvable dans les applications macOS.";
+    else self.errorLabel.stringValue = UX2L(@"Configuration audio et MIDI est introuvable dans les applications macOS.");
 }
 - (void)select:(NSPopUpButton *)popup key:(NSString *)key {
     for (NSMenuItem *item in popup.itemArray) {
@@ -320,25 +321,27 @@
     if (!self.routingSupported) [self.routingPopup selectItem:nil];
     self.routingPopup.enabled = self.available && self.routingSupported && !self.pending;
     self.routingView.source = self.savedSource;
-    self.deviceView.source = self.savedSource;
+    self.deviceView.source = self.available ? self.savedSource : nil;
+    self.deviceView.mode = self.routingSupported ? self.savedRouting : nil;
     self.deviceView.needsDisplay = YES;
     self.routingView.mode = self.routingSupported ? self.savedRouting : nil;
     self.routingView.needsDisplay = YES;
-    NSString *route = self.routingPopup.selectedItem.title ?: @"Routage indisponible";
-    self.routingView.accessibilityLabel = [NSString stringWithFormat:@"Schéma de la TonePort UX2. Entrée : %@. %@.", self.sourcePopup.selectedItem.title ?: @"en attente", route];
+    NSString *route = self.routingPopup.selectedItem.title ?: UX2L(@"Routage indisponible");
+    self.routingView.accessibilityLabel = [NSString stringWithFormat:UX2L(@"Schéma de la TonePort UX2. Entrée : %@. %@."), self.sourcePopup.selectedItem.title ?: UX2L(@"en attente"), route];
     if (self.available && !self.routingSupported) {
-        self.routingHelp.stringValue = @"Mettez à jour le service avec le nouvel installateur pour activer le routage des canaux.";
+        self.routingHelp.stringValue = UX2L(@"Mettez à jour le service avec le nouvel installateur pour activer le routage des canaux.");
     } else if ([self.savedRouting isEqual:@"left-mono"] || [self.savedRouting isEqual:@"right-mono"]) {
-        self.routingHelp.stringValue = @"Le même signal mono est envoyé des deux côtés. Votre choix est mémorisé.";
+        self.routingHelp.stringValue = UX2L(@"Le même signal mono est envoyé des deux côtés. Votre choix est mémorisé.");
     } else {
-        self.routingHelp.stringValue = @"Pour un seul micro, choisissez le canal qui reçoit sa voix, puis envoyez-le des deux côtés.";
+        self.routingHelp.stringValue = UX2L(@"Pour un seul micro, choisissez le canal qui reçoit sa voix, puis envoyez-le des deux côtés.");
     }
 }
 - (void)unavailable {
     self.available = NO;
-    self.statusLabel.stringValue = @"Service indisponible";
+    self.deviceView.connected = NO;
+    self.statusLabel.stringValue = UX2L(@"Service indisponible");
     self.statusLabel.textColor = NSColor.labelColor;
-    self.detailLabel.stringValue = @"Installez TonePort Revival avec son paquet d’installation, puis laissez cette fenêtre ouverte. La connexion reprendra automatiquement.";
+    self.detailLabel.stringValue = UX2L(@"Installez TonePort Revival avec son paquet d’installation, puis laissez cette fenêtre ouverte. La connexion reprendra automatiquement.");
     self.leftLevel.doubleValue = -60; self.rightLevel.doubleValue = -60;
     self.deviceView.leftDB = -60; self.deviceView.rightDB = -60;
     [self restoreControls];
@@ -364,38 +367,39 @@
 - (void)applyStatus:(xpc_object_t)reply settings:(BOOL)settings {
     self.available = YES;
     BOOL connected = xpc_dictionary_get_bool(reply,"connected");
+    self.deviceView.connected = connected;
     NSString *state = [self string:reply key:"state"];
     NSString *serviceMessage = [self string:reply key:"message"] ?: @"";
     self.statusLabel.toolTip = serviceMessage;
     self.detailLabel.toolTip = serviceMessage;
     self.statusLabel.textColor = NSColor.labelColor;
     if ([state isEqual:@"settings-error"]) {
-        self.statusLabel.stringValue = @"Réglages à restaurer";
+        self.statusLabel.stringValue = UX2L(@"Réglages à restaurer");
         self.statusLabel.textColor = NSColor.systemOrangeColor;
-        self.detailLabel.stringValue = @"Les réglages enregistrés ne peuvent pas être lus. Sélectionnez à nouveau votre entrée ci-dessous pour enregistrer une configuration et démarrer la carte.";
+        self.detailLabel.stringValue = UX2L(@"Les réglages enregistrés ne peuvent pas être lus. Sélectionnez à nouveau votre entrée ci-dessous pour enregistrer une configuration et démarrer la carte.");
     } else if ([state isEqual:@"error"] || [state isEqual:@"stopped"]) {
-        self.statusLabel.stringValue = @"Service audio arrêté";
+        self.statusLabel.stringValue = UX2L(@"Service audio arrêté");
         self.statusLabel.textColor = NSColor.systemOrangeColor;
-        self.detailLabel.stringValue = [serviceMessage hasPrefix:@"Le moteur"] ? serviceMessage :
-            @"La communication audio n’a pas pu continuer. Débranchez la carte, puis redémarrez le Mac avant de la reconnecter.";
+        self.detailLabel.stringValue = [serviceMessage hasPrefix:@"Le moteur"] ? UX2L(@"Le moteur audio s’est arrêté. Relancez le service ou redémarrez le Mac.") :
+            UX2L(@"La communication audio n’a pas pu continuer. Débranchez la carte, puis redémarrez le Mac avant de la reconnecter.");
     } else if ([state isEqual:@"reconnecting"]) {
-        self.statusLabel.stringValue = @"Reconnexion en cours…";
-        self.detailLabel.stringValue = @"La communication avec la carte a été interrompue. Le service essaie de la reconnecter avec vos réglages.";
+        self.statusLabel.stringValue = UX2L(@"Reconnexion en cours…");
+        self.detailLabel.stringValue = UX2L(@"La communication avec la carte a été interrompue. Le service essaie de la reconnecter avec vos réglages.");
     } else if (connected) {
-        self.statusLabel.stringValue = @"●  Connectée";
+        self.statusLabel.stringValue = UX2L(@"●  Connectée");
         self.statusLabel.textColor = NSColor.systemGreenColor;
         self.detailLabel.stringValue = [serviceMessage containsString:@"meter control unavailable"] ?
-            @"L’audio fonctionne, mais les vu-mètres physiques ne répondent pas. Rebranchez la carte pour réessayer." :
-            @"44,1 kHz · 2 entrées / 2 sorties · Réglages mémorisés";
+            UX2L(@"L’audio fonctionne, mais les vu-mètres physiques ne répondent pas. Rebranchez la carte pour réessayer.") :
+            UX2L(@"44,1 kHz · 2 entrées / 2 sorties · Réglages mémorisés");
     } else if ([serviceMessage hasPrefix:@"Multiple TonePort"]) {
-        self.statusLabel.stringValue = @"Plusieurs cartes détectées";
-        self.detailLabel.stringValue = @"Laissez uniquement la TonePort UX2 que vous souhaitez utiliser branchée en USB.";
+        self.statusLabel.stringValue = UX2L(@"Plusieurs cartes détectées");
+        self.detailLabel.stringValue = UX2L(@"Laissez uniquement la TonePort UX2 que vous souhaitez utiliser branchée en USB.");
     } else if ([state isEqual:@"starting"] || [state isEqual:@"connecting"]) {
-        self.statusLabel.stringValue = @"Connexion à la TonePort UX2…";
-        self.detailLabel.stringValue = @"La carte démarre avec vos réglages enregistrés.";
+        self.statusLabel.stringValue = UX2L(@"Connexion à la TonePort UX2…");
+        self.detailLabel.stringValue = UX2L(@"La carte démarre avec vos réglages enregistrés.");
     } else {
-        self.statusLabel.stringValue = @"En attente de la TonePort UX2";
-        self.detailLabel.stringValue = @"Branchez la carte en USB. Vous pouvez préparer vos réglages pendant qu’elle est déconnectée.";
+        self.statusLabel.stringValue = UX2L(@"En attente de la TonePort UX2");
+        self.detailLabel.stringValue = UX2L(@"Branchez la carte en USB. Vous pouvez préparer vos réglages pendant qu’elle est déconnectée.");
     }
     if (settings) {
         NSString *source = [self string:reply key:"source"];
@@ -421,18 +425,18 @@
         if (mutation) self.pending = NO; else self.statusOutstanding = NO;
         if (xpc_get_type(reply) != XPC_TYPE_DICTIONARY) {
             [self unavailable];
-            if (mutation) self.errorLabel.stringValue = @"Modification non confirmée. Vos réglages seront relus à la reconnexion.";
+            if (mutation) self.errorLabel.stringValue = UX2L(@"Modification non confirmée. Vos réglages seront relus à la reconnexion.");
             return;
         }
         if (!xpc_dictionary_get_bool(reply,"ok")) {
-            if (mutation) self.errorLabel.stringValue = @"Le réglage n’a pas pu être enregistré. Réessayez lorsque la carte est disponible.";
+            if (mutation) self.errorLabel.stringValue = UX2L(@"Le réglage n’a pas pu être enregistré. Réessayez lorsque la carte est disponible.");
             [self restoreControls];
             return;
         }
         if (seq < self.appliedSequence) return;
         self.appliedSequence = seq;
         [self applyStatus:reply settings:!self.pending];
-        if (mutation) self.errorLabel.stringValue = @"Réglage enregistré.";
+        if (mutation) self.errorLabel.stringValue = UX2L(@"Réglage enregistré.");
     });
 }
 - (void)poll {
@@ -446,7 +450,7 @@
     if (self.pending || !self.available || !value) { [self restoreControls]; return; }
     self.pending = YES;
     self.sourcePopup.enabled = NO; self.meterPopup.enabled = NO; self.routingPopup.enabled = NO;
-    self.errorLabel.stringValue = @"Enregistrement…";
+    self.errorLabel.stringValue = UX2L(@"Enregistrement…");
     xpc_object_t request = xpc_dictionary_create(NULL,NULL,0);
     xpc_dictionary_set_string(request,"op","set-settings");
     xpc_dictionary_set_string(request,key,value.UTF8String);

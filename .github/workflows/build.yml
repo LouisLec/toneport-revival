@@ -1,0 +1,37 @@
+name: Build macOS package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check Apple Silicon and SDK
+        run: |
+          test "$(uname -m)" = arm64 || { echo 'This package currently targets Apple Silicon.'; exit 1; }
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          test "${sdk%%.*}" -ge 26 || { echo 'Select Xcode 26 or newer for the native glass UI.'; exit 1; }
+      - name: Build, test and package
+        run: make package
+      - name: Checksum
+        working-directory: build
+        run: shasum -a 256 TonePort-Revival.pkg > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TonePort-Revival-arm64-${{ github.sha }}
+          path: |
+            build/TonePort-Revival.pkg
+            build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

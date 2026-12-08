@@ -4,7 +4,7 @@ Pilote et application indépendants pour **Line 6 TonePort UX2** (`0e41:4142`) s
 macOS Apple Silicon. Le projet utilise un service USB en espace utilisateur et
 un plug-in Core Audio ; il ne remplace ni ne modifie l'extension noyau Line 6.
 
-**Version locale expérimentale 0.4.0.** La capture USB de dix secondes a été
+**Préversion expérimentale 0.5.0.** La capture USB de dix secondes a été
 validée sur une vraie UX2 sous macOS 26.7.3. Le service continu, le pilote Core
 Audio et l'application sont compilés et testés hors matériel ; leur validation
 ensemble après installation reste nécessaire. La lecture audio et les aiguilles
@@ -23,8 +23,8 @@ USB et le plug-in HAL ensemble. Le service démarre automatiquement, même si la
 fenêtre de réglages est fermée. Il ne change pas les périphériques audio par défaut.
 
 Le paquet local est signé ad hoc pour les composants exécutables, sans signature
-Developer ID ni notarisation. Il n'est pas encore destiné à une diffusion publique.
-La publication GitHub et Homebrew est différée jusqu'à la validation locale.
+Developer ID ni notarisation. La distribution est une préversion expérimentale destinée aux tests.
+Les composants ne sont pas signés Developer ID ni notarisés.
 
 ## Le dernier réglage reste le bon
 
@@ -41,6 +41,16 @@ réussie. Le fichier est remplacé atomiquement et synchronisé sur disque :
 
 Le gain analogique et l'alimentation +48 V restent des commandes physiques.
 L'application ne prétend pas lire ni modifier leur état.
+
+## Langues et indication des entrées
+
+L’interface est disponible en français et anglais et suit la langue préférée de
+macOS. Les libellés sérigraphiés sur la photo de la carte restent ceux du matériel.
+Les contours cyan indiquent la source configurée et tiennent compte de la
+répartition mono ; ce ne sont pas des détecteurs de câbles. Norm et Pad forment
+un seul groupe instrument. Les contours deviennent pointillés hors connexion.
+Le +48 V reste **inconnu** : aucune lecture USB fiable n’a été identifiée.
+Le symbole « ? » remplace le voyant dessiné, sans simuler un état électrique.
 
 ## Interface native macOS
 

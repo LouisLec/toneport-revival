@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+/bin/mkdir -p '/Library/Application Support/TonePort Revival'
+/usr/sbin/chown root:wheel '/Library/Application Support/TonePort Revival'
+/bin/chmod 755 '/Library/Application Support/TonePort Revival'
+/bin/chmod 644 /Library/LaunchDaemons/io.toneport.revival.service.plist
+/usr/sbin/chown root:wheel /Library/LaunchDaemons/io.toneport.revival.service.plist
+/bin/launchctl bootstrap system /Library/LaunchDaemons/io.toneport.revival.service.plist
+/bin/launchctl kickstart system/io.toneport.revival.service
+# Required for macOS to discover a newly installed HAL plug-in. Briefly interrupts audio.
+/usr/bin/killall coreaudiod 2>/dev/null || true
+exit 0

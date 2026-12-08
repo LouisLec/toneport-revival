@@ -1,0 +1,14 @@
+TonePort Revival
+Copyright (C) 2026 LouisLec and contributors
+
+The project is distributed under GPL-2.0-only unless a source file states a
+compatible separate license. See LICENSE. The standalone probe.c is MIT.
+
+USB initialization and packet handling draw on Linux sound/usb/line6,
+GPL-2.0-only. Upstream copyright: Markus Grabner (2004-2010), Emil Myhrman,
+and subsequent Linux contributors; see https://github.com/torvalds/linux/tree/master/sound/usb/line6.
+
+Local static inspection of the user's installed Line 6 driver informed protocol
+notes. No Line 6 binary, firmware, proprietary DSP code, or disassembly is shipped
+in this repository. Line 6 and TonePort are trademarks of their respective owners.
+This project is independent and is not affiliated with or endorsed by Line 6.

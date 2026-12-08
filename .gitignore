@@ -1,0 +1,11 @@
+/build/
+/recordings/
+/research/*disassembly*.txt
+/research/*symbols*.txt
+*.wav
+*.log
+__pycache__/
+/research/meters-focused-disassembly.txt
+/research/installed-binary.sha256
+*.dSYM/
+.DS_Store

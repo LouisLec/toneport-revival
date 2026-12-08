@@ -14,6 +14,7 @@ validation and persistence according to `include/PROTOCOL.md`.
 
 Compiler flags: `-fobjc-arc -O2 -Wall -Wextra -Werror
 -mmacosx-version-min=13.0 -framework Cocoa`.
+Requires the macOS 26 SDK to compile Liquid Glass; deployment target remains macOS 13.
 Uses native libxpc supplied by macOS; no third-party dependencies.
 The script creates `build/TonePort Revival.app`; it does not install or sign it.
 The parent packaging flow is responsible for installation and signing.
@@ -22,7 +23,7 @@ The parent packaging flow is responsible for installation and signing.
 
 - Startup and reconnect send only `op=status`. Source/meter settings are never
   written implicitly on launch.
-- Status polls every second, one outstanding poll at a time.
+- Status polling is bounded to one outstanding request; visible meters refresh at 10 Hz.
 - The user chooses microphone, instrument, line, or instrument+microphone;
   hardware needles can follow input/output or be turned off.
 - Channel routing (`channelMode`) independently preserves stereo, duplicates channel
@@ -43,7 +44,9 @@ The parent packaging flow is responsible for installation and signing.
 
 The app compiles under Xcode with all warnings treated as errors, and its plist
 passes `plutil -lint`. Build output exists locally; it is **not installed**.
-No live GUI, service, or hardware integration is claimed by this compile check.
+The 0.3 preview was inspected in Finder/app UI against the installed older service:
+front/rear switching, native layout, live input level display and the disabled-routing
+upgrade notice were verified. No installed 0.3 hardware validation is claimed.
 
 ## Integration checks to perform
 
@@ -59,3 +62,18 @@ No live GUI, service, or hardware integration is claimed by this compile check.
 6. Disconnect/reconnect USB and relaunch the app: saved choices survive; peak
    display resets while disconnected and resumes when samples return.
 7. Quit/reopen/hide/minimize/window-close and Audio MIDI Setup menu behavior.
+
+## Native presentation (0.3)
+
+AppKit window, toolbar, segmented navigation and system controls. macOS 26 uses
+`NSGlassEffectView` for the navigation surface with its `contentView` API;
+older systems use native visual effects. Reduced transparency uses an opaque
+presentation. Content remains legible without glass, and uses system colors.
+Custom drawing is isolated in `UX2Views.h/m`: physical-port reference, software
+routing diagram and read-only input dBFS meters. The UI never simulates hardware
+gain, phantom-power or independent headphone/output routing controls.
+
+The device rendering is original vector artwork guided by UX2 photographs. No
+third-party photo is bundled. Illustrated needles show digital input levels,
+independently of the physical needle selector. The application icon is rendered
+offscreen at build time from `icon.m` and packaged as a multi-resolution ICNS.

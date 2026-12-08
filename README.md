@@ -4,7 +4,7 @@ Pilote et application indépendants pour **Line 6 TonePort UX2** (`0e41:4142`) s
 macOS Apple Silicon. Le projet utilise un service USB en espace utilisateur et
 un plug-in Core Audio ; il ne remplace ni ne modifie l'extension noyau Line 6.
 
-**Version locale expérimentale 0.2.0.** La capture USB de dix secondes a été
+**Version locale expérimentale 0.3.0.** La capture USB de dix secondes a été
 validée sur une vraie UX2 sous macOS 26.7.3. Le service continu, le pilote Core
 Audio et l'application sont compilés et testés hors matériel ; leur validation
 ensemble après installation reste nécessaire. La lecture audio et les aiguilles
@@ -41,6 +41,16 @@ réussie. Le fichier est remplacé atomiquement et synchronisé sur disque :
 
 Le gain analogique et l'alimentation +48 V restent des commandes physiques.
 L'application ne prétend pas lire ni modifier leur état.
+
+## Interface native macOS
+
+L’application utilise AppKit, une barre d’outils macOS et des contrôles système.
+La navigation façade/arrière utilise `NSGlassEffectView` (Liquid Glass) sous
+macOS 26, avec un matériau natif de remplacement sur les versions antérieures.
+Les repères des prises séparent les microphones et Norm/Pad en façade des
+entrées ligne et sorties arrière. Le dessin est un repérage simplifié.
+Les jauges numériques indiquent le niveau d’entrée en dBFS ; elles ne règlent pas
+le gain analogique. Gain, +48 V et volumes casque/enceintes restent sur la carte.
 
 ## Répartition des entrées
 

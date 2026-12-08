@@ -37,7 +37,7 @@ build/shared-test: tests/shared.c include/UX2Shared.h
 build/engine-test: tests/engine_test.c build/engine.o
 	$(CC) $(CFLAGS) $< build/engine.o $(USBFRAMEWORKS) -o $@
 
-build/app.stamp: app/main.m app/Info.plist app/build.sh
+build/app.stamp: app/main.m app/UX2Views.m app/UX2Views.h app/icon.m app/Info.plist app/build.sh
 	sh app/build.sh
 	touch $@
 

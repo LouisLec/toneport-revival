@@ -87,3 +87,12 @@ This supersedes the earlier "not implemented" milestones above: implementation
 is present, but installed-system/hardware validation remains outstanding for
 playback, persistent configuration through reboot, sleep/wake and needle motion.
 Do not treat in-process HAL tests as evidence that coreaudiod has loaded the bundle.
+
+
+## Deferred product direction
+
+After the native UI is complete and local audio validated, investigate an optional
+amp/effects module. Keep USB transport, routing/persistence and DSP separate.
+Select open-source engines and models only after checking each redistribution
+license; do not assume weights/presets share the engine's license. This is future
+scope requested by the user, not part of the current UI work.

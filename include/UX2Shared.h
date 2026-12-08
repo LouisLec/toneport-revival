@@ -6,7 +6,7 @@
 #include <string.h>
 #define UX2_MACH_SERVICE "io.toneport.revival.service"
 #define UX2_MAGIC 0x55583252u
-#define UX2_ABI 1u
+#define UX2_ABI 2u
 #define UX2_RATE 44100u
 #define UX2_CHANNELS 2u
 #define UX2_RING_FRAMES 65536u
@@ -39,6 +39,7 @@ typedef struct {
     _Atomic uint32_t running_clients;
     UX2Frame input[UX2_RING_FRAMES];
     UX2Frame output[UX2_RING_FRAMES];
+    _Atomic uint32_t channel_mode; // ABI 2: 0=stereo,1=left-mono,2=right-mono,3=swap
 } UX2Shared;
 static inline uint32_t ux2_float_bits(float x) { uint32_t b; memcpy(&b,&x,4); return b; }
 static inline float ux2_bits_float(uint32_t b) { float x; memcpy(&x,&b,4); return x; }

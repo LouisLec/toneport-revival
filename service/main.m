@@ -28,6 +28,8 @@ static void publishSettings(void) {
     atomic_store(&shared->source,sourceIndex(settings[@"source"]));
     uint32_t meter=(uint32_t)[@[@"input",@"output",@"off"] indexOfObject:settings[@"meterSource"]];
     atomic_store(&shared->meter_source,meter);
+    uint32_t channelMode=(uint32_t)[@[@"stereo",@"left-mono",@"right-mono",@"swap"] indexOfObject:settings[@"channelMode"]];
+    atomic_store(&shared->channel_mode,channelMode);
     atomic_store(&settingsReady,true);
 }
 static uid_t consoleUID(void) {
@@ -42,6 +44,7 @@ static void statusReply(xpc_object_t reply) {
     xpc_dictionary_set_string(reply,"message",message.UTF8String);
     xpc_dictionary_set_string(reply,"source",[settings[@"source"] UTF8String]);
     xpc_dictionary_set_string(reply,"meterSource",[settings[@"meterSource"] UTF8String]);
+    xpc_dictionary_set_string(reply,"channelMode",[settings[@"channelMode"] UTF8String]);
     xpc_dictionary_set_bool(reply,"connected",atomic_load(&shared->connected)!=0);
     xpc_dictionary_set_uint64(reply,"generation",atomic_load(&shared->generation));
     xpc_dictionary_set_uint64(reply,"inputErrors",atomic_load(&shared->input_errors));
@@ -76,7 +79,7 @@ static void handle(xpc_connection_t peer,xpc_object_t event) {
     } else if(!strcmp(op,"set-settings") && user) {
         NSMutableDictionary *next=[settings mutableCopy];
         bool invalid=false;
-        for(NSString *key in @[@"source",@"meterSource"]) {
+        for(NSString *key in @[@"source",@"meterSource",@"channelMode"]) {
             xpc_object_t value=xpc_dictionary_get_value(event,key.UTF8String);
             if(!value) continue;
             if(xpc_get_type(value)!=XPC_TYPE_STRING) { invalid=true; break; }
@@ -125,7 +128,7 @@ int main(int argc,char **argv) { @autoreleasepool {
     if(argc==3 && !strcmp(argv[1],"--check-settings")) {
         NSError *e=nil; NSDictionary *s=UX2LoadSettings([NSString stringWithUTF8String:argv[2]],&e);
         if(!s) {fprintf(stderr,"%s\n",e.localizedDescription.UTF8String); return 1;}
-        printf("source=%s meterSource=%s\n",[s[@"source"] UTF8String],[s[@"meterSource"] UTF8String]); return 0;
+        printf("source=%s meterSource=%s channelMode=%s\n",[s[@"source"] UTF8String],[s[@"meterSource"] UTF8String],[s[@"channelMode"] UTF8String]); return 0;
     }
     if(argc!=1) {fputs("Usage: toneport-service [--check-settings PATH]\n",stderr); return 2;}
     settingsPath=@"/Library/Application Support/TonePort Revival/settings.json";

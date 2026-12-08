@@ -8,12 +8,13 @@ static void fail(NSError **error, NSString *message) {
                                    userInfo:@{NSLocalizedDescriptionKey:message}];
 }
 NSDictionary *UX2DefaultSettings(void) {
-    return @{@"schema":@1,@"source":@"mic",@"meterSource":@"input"};
+    return @{@"schema":@1,@"source":@"mic",@"meterSource":@"input",@"channelMode":@"stereo"};
 }
 bool UX2ValidateSettings(NSDictionary *s,NSError **error) {
     if(![s isKindOfClass:NSDictionary.class] || ![s[@"schema"] isEqual:@1] ||
        ![@[@"mic",@"instrument",@"line",@"inst-mic"] containsObject:s[@"source"] ?: @""] ||
-       ![@[@"input",@"output",@"off"] containsObject:s[@"meterSource"] ?: @""]) {
+       ![@[@"input",@"output",@"off"] containsObject:s[@"meterSource"] ?: @""] ||
+       (s[@"channelMode"] && ![@[@"stereo",@"left-mono",@"right-mono",@"swap"] containsObject:s[@"channelMode"]])) {
         fail(error,@"Les préférences enregistrées sont invalides. Choisissez à nouveau votre configuration."); return false;
     }
     return true;
@@ -39,11 +40,15 @@ NSDictionary *UX2LoadSettings(NSString *path,NSError **error) {
     if(pos!=data.length) { fail(error,@"Lecture incomplète des préférences."); return nil; }
     id result=[NSJSONSerialization JSONObjectWithData:data options:0 error:error];
     if(!result || !UX2ValidateSettings(result,error)) return nil;
-    return result;
+    NSMutableDictionary *normalized=[result mutableCopy];
+    if(!normalized[@"channelMode"]) normalized[@"channelMode"]=@"stereo";
+    return [normalized copy];
 }
 bool UX2SaveSettings(NSString *path,NSDictionary *settings,NSError **error) {
     if(!UX2ValidateSettings(settings,error)) return false;
-    NSData *data=[NSJSONSerialization dataWithJSONObject:settings options:NSJSONWritingPrettyPrinted error:error];
+    NSMutableDictionary *normalized=[settings mutableCopy];
+    if(!normalized[@"channelMode"]) normalized[@"channelMode"]=@"stereo";
+    NSData *data=[NSJSONSerialization dataWithJSONObject:normalized options:NSJSONWritingPrettyPrinted error:error];
     if(!data) return false;
     NSString *parent=path.stringByDeletingLastPathComponent;
     struct stat st;

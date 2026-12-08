@@ -25,7 +25,10 @@ The parent packaging flow is responsible for installation and signing.
 - Status polls every second, one outstanding poll at a time.
 - The user chooses microphone, instrument, line, or instrument+microphone;
   hardware needles can follow input/output or be turned off.
-- A change sends only its changed key. Both popups are disabled until its reply.
+- Channel routing (`channelMode`) independently preserves stereo, duplicates channel
+  1 or 2 to both sides, or swaps the channels. A native schematic shows the route.
+  Duplication is labelled mono, not true stereo.
+- A change sends only its changed key. All settings controls are disabled until its reply.
 - Status replies received during a change cannot overwrite the user's selection.
   Monotonic request sequences discard older successful replies.
 - On error controls revert to the last acknowledged settings. Connection failures
@@ -46,10 +49,13 @@ No live GUI, service, or hardware integration is claimed by this compile check.
 
 1. Start without daemon: unavailable help appears, controls remain disabled,
    no settings writes occur.
+   An older service without `channelMode` must disable routing and request an update.
 2. Start daemon with non-default persisted settings: popups reflect those values.
 3. Change one value: only that key reaches set-settings; UI confirms after reply.
 4. Delay/fail a mutation: polling never overwrites its in-flight selection;
    failure restores acknowledged values.
-5. Disconnect/reconnect USB and relaunch the app: saved choices survive; peak
+5. Record a signal present on only one USB input: mono duplication must produce
+   identical left/right samples; swap must exchange the two channels.
+6. Disconnect/reconnect USB and relaunch the app: saved choices survive; peak
    display resets while disconnected and resumes when samples return.
-6. Quit/reopen/hide/minimize/window-close and Audio MIDI Setup menu behavior.
+7. Quit/reopen/hide/minimize/window-close and Audio MIDI Setup menu behavior.

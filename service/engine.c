@@ -286,7 +286,20 @@ static void publish_clock(Engine *e, uint64_t frame, uint64_t host) {
     atomic_store_explicit(&e->shared->clock_host, host, memory_order_seq_cst);
     atomic_fetch_add_explicit(&e->shared->clock_seq, 1, memory_order_seq_cst);
 }
+static void publish_input_sample(Engine *e, unsigned mode, float left, float right) {
+    switch (mode) {
+        case 1: right = left; break;
+        case 2: left = right; break;
+        case 3: { float temporary = left; left = right; right = temporary; break; }
+        default: break; // Stereo also safely handles an unexpected mode.
+    }
+    ux2_frame_write(e->shared->input, e->input_next++, left, right);
+    e->input_peak[0] = fmaxf(e->input_peak[0], fabsf(left));
+    e->input_peak[1] = fmaxf(e->input_peak[1], fabsf(right));
+}
 static bool read_input(Engine *e, Slot *s) {
+    // One routing choice per USB block, without allocating or issuing USB commands.
+    unsigned mode = atomic_load_explicit(&e->shared->channel_mode, memory_order_acquire);
     if (!acceptable(s->input_result)) { fail(e, "Audio input completion", s->input_result); return false; }
     for (unsigned i = 0; i < USB_FRAMES; ++i) {
         IOUSBIsocFrame *f = &s->input[i];
@@ -300,9 +313,7 @@ static bool read_input(Engine *e, Slot *s) {
         const unsigned char *bytes = s->input_data + i * IN_BYTES;
         for (unsigned offset = 0; offset < f->frActCount; offset += 4) {
             float left = pcm_to_float(bytes + offset), right = pcm_to_float(bytes + offset + 2);
-            ux2_frame_write(e->shared->input, e->input_next++, left, right);
-            e->input_peak[0] = fmaxf(e->input_peak[0], fabsf(left));
-            e->input_peak[1] = fmaxf(e->input_peak[1], fabsf(right));
+            publish_input_sample(e, mode, left, right);
         }
         // Locally mark connection as soon as the first PCM packet arrives so
         // subsequent zero packets in this same block are rejected.
@@ -451,6 +462,13 @@ int ux2_engine_run(UX2Shared *shared, _Atomic bool *stop, UX2EngineStatus report
     return 0;
 }
 
+static IOReturn test_bus_frame(void *unused, UInt64 *frame, AbsoluteTime *time) {
+    (void)unused;
+    *frame=0;
+    uint64_t host=100000;
+    memcpy(time,&host,sizeof host);
+    return kIOReturnSuccess;
+}
 int ux2_engine_self_test(void) {
     // Real conversion seams: known extreme values, nonfinite output, endian bytes.
     if (float_to_pcm(NAN) || float_to_pcm(INFINITY) || float_to_pcm(-INFINITY) ||
@@ -485,5 +503,45 @@ int ux2_engine_self_test(void) {
     publish_clock(&e, 1234, 5678);
     if ((atomic_load(&shared->clock_seq) & 1) || atomic_load(&shared->clock_frame) != 1234 ||
         atomic_load(&shared->clock_host) != 5678) { free(shared); return 9; }
+    // Exercise the same PCM -> routed ring/peak publication path used by capture.
+    const float expected[4][2] = {{-0.25f,0.75f},{-0.25f,-0.25f},{0.75f,0.75f},{0.75f,-0.25f}};
+    for (unsigned mode=0; mode<4; ++mode) {
+        e.input_peak[0]=e.input_peak[1]=0;
+        uint64_t frame=e.input_next;
+        publish_input_sample(&e,mode,-0.25f,0.75f);
+        float left,right;
+        if (!ux2_frame_read(shared->input,frame,&left,&right) ||
+            left!=expected[mode][0] || right!=expected[mode][1] ||
+            e.input_peak[0]!=fabsf(left) || e.input_peak[1]!=fabsf(right)) { free(shared); return 10; }
+    }
+    // Exercise live changes through real packet decoding, with only the clock USB
+    // call stubbed. Each successive block observes the updated atomic setting.
+    IOUSBInterfaceInterface fakeUSB={.GetBusFrameNumber=test_bus_frame};
+    IOUSBInterfaceInterface *fakeUSBPointer=&fakeUSB;
+    e.usb=&fakeUSBPointer; e.ticks_per_ms=1000; e.clock_tick=0;
+    Slot capture={.input_result=kIOReturnSuccess};
+    for (unsigned packet=0; packet<USB_FRAMES; ++packet) {
+        capture.input[packet].frActCount=4;
+        capture.input[packet].frStatus=kIOReturnSuccess;
+        encode_pcm(capture.input_data+packet*IN_BYTES,-0.25f);
+        encode_pcm(capture.input_data+packet*IN_BYTES+2,0.75f);
+    }
+    const unsigned changes[]={0,1,2,3,0};
+    for (unsigned block=0; block<sizeof changes/sizeof changes[0]; ++block) {
+        unsigned mode=changes[block];
+        atomic_store(&shared->channel_mode,mode);
+        e.input_peak[0]=e.input_peak[1]=0;
+        capture.bus_start=block*USB_FRAMES;
+        uint64_t first=e.input_next;
+        if (!read_input(&e,&capture) || e.input_next!=first+USB_FRAMES ||
+            atomic_load(&shared->input_write)!=e.input_next) { free(shared); return 11; }
+        for (unsigned packet=0; packet<USB_FRAMES; ++packet) {
+            float left,right;
+            if (!ux2_frame_read(shared->input,first+packet,&left,&right) ||
+                left!=expected[mode][0] || right!=expected[mode][1]) { free(shared); return 12; }
+        }
+        if (e.input_peak[0]!=fabsf(expected[mode][0]) ||
+            e.input_peak[1]!=fabsf(expected[mode][1])) { free(shared); return 13; }
+    }
     free(shared); return 0;
 }

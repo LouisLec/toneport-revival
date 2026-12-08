@@ -2,12 +2,78 @@
 #import <xpc/xpc.h>
 #import <math.h>
 
+// A schematic of input groups and the software route, not a hardware control panel.
+@interface UX2RoutingView : NSView
+@property NSString *source;
+@property NSString *mode;
+@end
+@implementation UX2RoutingView
+- (BOOL)isFlipped { return YES; }
+- (BOOL)isAccessibilityElement { return YES; }
+- (NSString *)accessibilityRole { return NSAccessibilityImageRole; }
+- (void)text:(NSString *)text rect:(NSRect)rect size:(CGFloat)size color:(NSColor *)color {
+    [text drawInRect:rect withAttributes:@{NSFontAttributeName:[NSFont systemFontOfSize:size weight:NSFontWeightMedium],NSForegroundColorAttributeName:color}];
+}
+- (void)box:(NSRect)rect color:(NSColor *)color {
+    [color setFill]; [[NSBezierPath bezierPathWithRoundedRect:rect xRadius:10 yRadius:10] fill];
+}
+- (void)drawRect:(NSRect)dirty {
+    (void)dirty;
+    [self box:self.bounds color:NSColor.controlBackgroundColor];
+    NSColor *accent=NSColor.controlAccentColor;
+    [self text:@"TONEPORT UX2  /  ENTRÉES" rect:NSMakeRect(18,12,400,20) size:12 color:NSColor.secondaryLabelColor];
+    NSArray *names=@[@"MICROPHONES",@"INSTRUMENT",@"LIGNE"];
+    for (NSUInteger i=0;i<3;i++) {
+        BOOL active=(i==0 && ([self.source isEqual:@"mic"] || [self.source isEqual:@"inst-mic"])) ||
+            (i==1 && ([self.source isEqual:@"instrument"] || [self.source isEqual:@"inst-mic"])) ||
+            (i==2 && [self.source isEqual:@"line"]);
+        CGFloat x=18+i*200;
+        [self box:NSMakeRect(x,40,190,62) color:active?[accent colorWithAlphaComponent:0.14]:NSColor.windowBackgroundColor];
+        NSColor *ink=active?accent:NSColor.secondaryLabelColor;
+        [self text:names[i] rect:NSMakeRect(x+10,47,170,18) size:11 color:ink];
+        for (NSUInteger jack=0;jack<(i==1?1u:2u);jack++) {
+            NSRect r=NSMakeRect(x+12+jack*30,72,17,17);
+            [ink setStroke]; NSBezierPath *circle=[NSBezierPath bezierPathWithOvalInRect:r]; circle.lineWidth=2; [circle stroke];
+            [ink setFill]; [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r,6,6)] fill];
+        }
+        [self text:active?@"Sélectionnée":@"" rect:NSMakeRect(x+84,72,100,18) size:11 color:ink];
+    }
+    BOOL known=self.mode!=nil;
+    NSArray *inputs=@[@"Canal USB 1",@"Canal USB 2"];
+    NSArray *outputs=@[@"Mac · 1 / gauche",@"Mac · 2 / droite"];
+    for (NSUInteger i=0;i<2;i++) {
+        CGFloat y=130+i*48;
+        [self box:NSMakeRect(18,y,172,32) color:NSColor.windowBackgroundColor];
+        [self box:NSMakeRect(432,y,186,32) color:NSColor.windowBackgroundColor];
+        [self text:inputs[i] rect:NSMakeRect(30,y+7,155,20) size:12 color:NSColor.labelColor];
+        [self text:outputs[i] rect:NSMakeRect(444,y+7,170,20) size:12 color:NSColor.labelColor];
+        if (known) {
+            NSUInteger from=[self.mode isEqual:@"left-mono"]?0:[self.mode isEqual:@"right-mono"]?1:[self.mode isEqual:@"swap"]?1-i:i;
+            CGFloat startY=146+from*48, endY=y+16;
+            [accent setStroke];
+            NSBezierPath *wire=[NSBezierPath bezierPath]; wire.lineWidth=2;
+            [wire moveToPoint:NSMakePoint(190,startY)];
+            [wire curveToPoint:NSMakePoint(428,endY) controlPoint1:NSMakePoint(280,startY) controlPoint2:NSMakePoint(340,endY)];
+            [wire stroke];
+            NSBezierPath *arrow=[NSBezierPath bezierPath];
+            [arrow moveToPoint:NSMakePoint(422,endY-4)]; [arrow lineToPoint:NSMakePoint(428,endY)]; [arrow lineToPoint:NSMakePoint(422,endY+4)]; [arrow stroke];
+        }
+    }
+    if (!known) [self text:@"Routage en attente" rect:NSMakeRect(245,158,170,20) size:12 color:NSColor.secondaryLabelColor];
+}
+@end
+
 @interface RevivalController : NSObject <NSApplicationDelegate>
 @property NSWindow *window;
 @property NSTextField *statusLabel;
 @property NSTextField *detailLabel;
 @property NSPopUpButton *sourcePopup;
 @property NSPopUpButton *meterPopup;
+@property NSPopUpButton *routingPopup;
+@property NSTextField *routingHelp;
+@property UX2RoutingView *routingView;
+@property NSString *savedRouting;
+@property BOOL routingSupported;
 @property NSLevelIndicator *leftLevel;
 @property NSLevelIndicator *rightLevel;
 @property NSTextField *errorLabel;
@@ -32,8 +98,8 @@
     NSStackView *row = [NSStackView stackViewWithViews:@[a,b]];
     row.orientation = NSUserInterfaceLayoutOrientationHorizontal;
     row.spacing = 16;
-    [a.widthAnchor constraintEqualToConstant:150].active = YES;
-    [b.widthAnchor constraintEqualToConstant:245].active = YES;
+    [a.widthAnchor constraintEqualToConstant:180].active = YES;
+    [b.widthAnchor constraintEqualToConstant:440].active = YES;
     return row;
 }
 - (void)menus {
@@ -59,7 +125,7 @@
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     (void)notification;
     [self menus];
-    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,490,510)
+    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,700,800)
         styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable
         backing:NSBackingStoreBuffered defer:NO];
     self.window.title = @"TonePort Revival";
@@ -70,7 +136,7 @@
     self.detailLabel = [NSTextField wrappingLabelWithString:@"Recherche de votre interface audio."];
     self.detailLabel.textColor = NSColor.secondaryLabelColor;
     self.sourcePopup = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
-    NSArray *sourceNames = @[@"Microphone", @"Instrument", @"Ligne", @"Instrument + micro"];
+    NSArray *sourceNames = @[@"Microphones", @"Instrument", @"Ligne", @"Instrument + micro"];
     NSArray *sourceKeys = @[@"mic", @"instrument", @"line", @"inst-mic"];
     for (NSUInteger i=0; i<sourceNames.count; i++) {
         [self.sourcePopup addItemWithTitle:sourceNames[i]];
@@ -78,6 +144,24 @@
     }
     self.sourcePopup.target = self; self.sourcePopup.action = @selector(changeSource:);
     self.sourcePopup.accessibilityLabel = @"Source d’entrée audio";
+    self.routingView = [[UX2RoutingView alloc] initWithFrame:NSZeroRect];
+    self.routingView.accessibilityLabel = @"Schéma des entrées de la TonePort UX2. Routage en attente.";
+    [self.routingView.widthAnchor constraintEqualToConstant:636].active = YES;
+    [self.routingView.heightAnchor constraintEqualToConstant:224].active = YES;
+    self.routingPopup = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
+    NSArray *routingNames = @[@"Stéréo · 1 → gauche, 2 → droite", @"Mono · canal 1 → gauche + droite", @"Mono · canal 2 → gauche + droite", @"Inverser · 2 → gauche, 1 → droite"];
+    NSArray *routingKeys = @[@"stereo", @"left-mono", @"right-mono", @"swap"];
+    for (NSUInteger i=0; i<routingNames.count; i++) {
+        [self.routingPopup addItemWithTitle:routingNames[i]];
+        self.routingPopup.lastItem.representedObject = routingKeys[i];
+    }
+    self.routingPopup.target = self; self.routingPopup.action = @selector(changeRouting:);
+    self.routingPopup.accessibilityLabel = @"Routage des canaux d’entrée vers le Mac";
+    [self.routingPopup selectItem:nil]; self.routingPopup.enabled = NO;
+    self.routingHelp = [NSTextField wrappingLabelWithString:@"Les deux canaux reçus de la carte peuvent rester séparés ou être dupliqués vers gauche et droite."];
+    self.routingHelp.font = [NSFont systemFontOfSize:12];
+    self.routingHelp.textColor = NSColor.secondaryLabelColor;
+    [self.routingHelp.widthAnchor constraintEqualToConstant:636].active = YES;
     self.meterPopup = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
     NSArray *meterNames = @[@"Entrée", @"Sortie", @"Éteints"];
     NSArray *meterKeys = @[@"input", @"output", @"off"];
@@ -98,14 +182,20 @@
     self.errorLabel.textColor = NSColor.secondaryLabelColor;
     self.errorLabel.font = [NSFont systemFontOfSize:12];
     NSButton *audio = [NSButton buttonWithTitle:@"Ouvrir Configuration audio et MIDI" target:self action:@selector(openAudio:)];
-    NSStackView *stack = [NSStackView stackViewWithViews:@[title,self.statusLabel,self.detailLabel,
+    NSTextField *hardwareNote = [NSTextField wrappingLabelWithString:@"Gain et alimentation +48 V : utilisez les commandes physiques de la carte."];
+    hardwareNote.font = [NSFont systemFontOfSize:11];
+    hardwareNote.textColor = NSColor.secondaryLabelColor;
+    [hardwareNote.widthAnchor constraintEqualToConstant:636].active = YES;
+    NSStackView *stack = [NSStackView stackViewWithViews:@[title,self.statusLabel,self.detailLabel,self.routingView,
         [self row:[self label:@"Entrée" size:13 weight:NSFontWeightRegular] with:self.sourcePopup],
+        [self row:[self label:@"Vers le Mac" size:13 weight:NSFontWeightRegular] with:self.routingPopup],
+        self.routingHelp,
         [self row:[self label:@"Vu-mètres de la carte" size:13 weight:NSFontWeightRegular] with:self.meterPopup],
-        [self row:[self label:@"Niveau d’entrée" size:13 weight:NSFontWeightRegular] with:levels],
-        self.errorLabel,audio]];
+        [self row:[self label:@"Niveaux Mac · G puis D" size:13 weight:NSFontWeightRegular] with:levels],
+        self.errorLabel,audio,hardwareNote]];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
-    stack.spacing = 19;
+    stack.spacing = 10;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     [self.window.contentView addSubview:stack];
     [NSLayoutConstraint activateConstraints:@[
@@ -113,8 +203,8 @@
         [stack.trailingAnchor constraintEqualToAnchor:self.window.contentView.trailingAnchor constant:-32],
         [stack.topAnchor constraintEqualToAnchor:self.window.contentView.topAnchor constant:28],
         [stack.bottomAnchor constraintLessThanOrEqualToAnchor:self.window.contentView.bottomAnchor constant:-24],
-        [self.detailLabel.widthAnchor constraintEqualToConstant:426],
-        [self.errorLabel.widthAnchor constraintEqualToConstant:426]]];
+        [self.detailLabel.widthAnchor constraintEqualToConstant:636],
+        [self.errorLabel.widthAnchor constraintEqualToConstant:636]]];
     [self.window center];
     [self showWindow:nil];
     [self poll];
@@ -131,7 +221,7 @@
     level.doubleValue = -60;
     level.editable = NO;
     level.accessibilityLabel = name;
-    [level.widthAnchor constraintEqualToConstant:245].active = YES;
+    [level.widthAnchor constraintEqualToConstant:440].active = YES;
     [level.heightAnchor constraintEqualToConstant:14].active = YES;
     return level;
 }
@@ -159,6 +249,21 @@
     [self select:self.meterPopup key:self.savedMeters];
     self.sourcePopup.enabled = self.available && !self.pending;
     self.meterPopup.enabled = self.available && !self.pending;
+    [self select:self.routingPopup key:self.savedRouting];
+    if (!self.routingSupported) [self.routingPopup selectItem:nil];
+    self.routingPopup.enabled = self.available && self.routingSupported && !self.pending;
+    self.routingView.source = self.savedSource;
+    self.routingView.mode = self.routingSupported ? self.savedRouting : nil;
+    self.routingView.needsDisplay = YES;
+    NSString *route = self.routingPopup.selectedItem.title ?: @"Routage indisponible";
+    self.routingView.accessibilityLabel = [NSString stringWithFormat:@"Schéma de la TonePort UX2. Entrée : %@. %@.", self.sourcePopup.selectedItem.title ?: @"en attente", route];
+    if (self.available && !self.routingSupported) {
+        self.routingHelp.stringValue = @"Mettez à jour le service avec le nouvel installateur pour activer le routage des canaux.";
+    } else if ([self.savedRouting isEqual:@"left-mono"] || [self.savedRouting isEqual:@"right-mono"]) {
+        self.routingHelp.stringValue = @"Le même signal mono est envoyé à gauche et à droite : ce n’est pas une prise stéréo. Ce choix est mémorisé avec votre source.";
+    } else {
+        self.routingHelp.stringValue = @"Pour un seul micro, choisissez le canal qui reçoit son signal, puis dupliquez-le vers gauche + droite. La correspondance avec les prises est à vérifier à l’écoute.";
+    }
 }
 - (void)unavailable {
     self.available = NO;
@@ -227,6 +332,9 @@
         NSString *meters = [self string:reply key:"meterSource"];
         if (source) self.savedSource = source;
         if (meters) self.savedMeters = meters;
+        NSString *routing = [self string:reply key:"channelMode"];
+        self.routingSupported = [@[@"stereo",@"left-mono",@"right-mono",@"swap"] containsObject:routing ?: @""];
+        self.savedRouting = self.routingSupported ? routing : nil;
     }
     double left = xpc_dictionary_get_double(reply,"inputPeakLeft");
     double right = xpc_dictionary_get_double(reply,"inputPeakRight");
@@ -265,7 +373,7 @@
 - (void)changeKey:(const char *)key value:(NSString *)value {
     if (self.pending || !self.available || !value) { [self restoreControls]; return; }
     self.pending = YES;
-    self.sourcePopup.enabled = NO; self.meterPopup.enabled = NO;
+    self.sourcePopup.enabled = NO; self.meterPopup.enabled = NO; self.routingPopup.enabled = NO;
     self.errorLabel.stringValue = @"Enregistrement…";
     xpc_object_t request = xpc_dictionary_create(NULL,NULL,0);
     xpc_dictionary_set_string(request,"op","set-settings");
@@ -274,6 +382,11 @@
 }
 - (void)changeSource:(id)sender {
     (void)sender; [self changeKey:"source" value:self.sourcePopup.selectedItem.representedObject];
+}
+- (void)changeRouting:(id)sender {
+    (void)sender;
+    if (!self.routingSupported) { [self restoreControls]; return; }
+    [self changeKey:"channelMode" value:self.routingPopup.selectedItem.representedObject];
 }
 - (void)changeMeters:(id)sender {
     (void)sender; [self changeKey:"meterSource" value:self.meterPopup.selectedItem.representedObject];

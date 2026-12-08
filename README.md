@@ -4,7 +4,7 @@ Pilote et application indépendants pour **Line 6 TonePort UX2** (`0e41:4142`) s
 macOS Apple Silicon. Le projet utilise un service USB en espace utilisateur et
 un plug-in Core Audio ; il ne remplace ni ne modifie l'extension noyau Line 6.
 
-**Version locale expérimentale 0.1.0.** La capture USB de dix secondes a été
+**Version locale expérimentale 0.2.0.** La capture USB de dix secondes a été
 validée sur une vraie UX2 sous macOS 26.7.3. Le service continu, le pilote Core
 Audio et l'application sont compilés et testés hors matériel ; leur validation
 ensemble après installation reste nécessaire. La lecture audio et les aiguilles
@@ -14,7 +14,7 @@ ne sont pas encore confirmées sur la carte.
 
 1. Ouvrir `build/TonePort-Revival.pkg` et suivre l'installation macOS.
 2. Ouvrir **TonePort Revival** dans Applications.
-3. Choisir l'entrée et le signal à afficher sur les vu-mètres.
+3. Choisir l'entrée, la répartition des canaux et le signal des vu-mètres.
 4. Sélectionner **TonePort UX2 Revival** dans Réglages Système → Son ou dans le DAW.
 
 L'installateur demande les droits administrateur et redémarre le service audio
@@ -41,6 +41,35 @@ réussie. Le fichier est remplacé atomiquement et synchronisé sur disque :
 
 Le gain analogique et l'alimentation +48 V restent des commandes physiques.
 L'application ne prétend pas lire ni modifier leur état.
+
+## Répartition des entrées
+
+Le schéma de la carte affiche la source sélectionnée et le chemin vers les deux
+canaux présentés à macOS. La répartition s’applique à toutes les applications qui
+utilisent l’entrée **TonePort UX2 Revival** :
+
+| Mode | Canal gauche macOS | Canal droit macOS |
+| --- | --- | --- |
+| Canaux séparés | Entrée numérique 1 | Entrée numérique 2 |
+| Canal 1 sur les deux côtés | Entrée numérique 1 | Entrée numérique 1 |
+| Canal 2 sur les deux côtés | Entrée numérique 2 | Entrée numérique 2 |
+| Canaux inversés | Entrée numérique 2 | Entrée numérique 1 |
+
+Pour un seul micro, choisir **Microphone**, puis le canal qui reçoit le signal
+sur les deux côtés. Il s’agit de mono dupliqué, pas d’une prise stéréo.
+Le réglage est sauvegardé indépendamment de la source, y compris si la carte est
+débranchée. Les anciennes préférences conservent leurs choix et utilisent par
+défaut les canaux séparés, sans modifier le son existant.
+
+Le schéma est fonctionnel et stylisé ; il ne mesure ni les branchements physiques
+ni l’état du +48 V. Les canaux 1 et 2 désignent le flux reçu en USB ; leur
+correspondance physique doit être vérifiée pour chaque source sur le matériel.
+Le niveau d’entrée affiché et les aiguilles en mode entrée suivent le signal
+après cette répartition. La sortie audio n’est pas modifiée.
+
+Pour mettre à jour la version 0.1.0, quitter l’application, installer le nouveau
+paquet complet, puis rouvrir l’application depuis Applications. Le paquet conserve
+les préférences existantes et remplace ensemble application, service et pilote.
 
 ## Audio
 

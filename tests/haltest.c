@@ -84,7 +84,8 @@ int main(void) {
     UX2Shared *m=calloc(1,sizeof *m);assert(m);
     m->magic=UX2_MAGIC;m->abi=UX2_ABI;m->rate=UX2_RATE;m->capacity=UX2_RING_FRAMES;
     assert(mapping_valid(m,sizeof *m));assert(!mapping_valid(m,sizeof *m-1));
-    m->abi=2;assert(!mapping_valid(m,sizeof *m));m->abi=UX2_ABI;
+    m->abi=1;assert(!mapping_valid(m,sizeof *m)); // Reject the installed ABI 1 service.
+    m->abi=UX2_ABI+1;assert(!mapping_valid(m,sizeof *m));m->abi=UX2_ABI;
     assert(start(gDriver,DEVICE,10)==kAudioHardwareNotRunningError);
     atomic_store(&gMemory,m);atomic_store(&gAttached,true);atomic_store(&m->generation,7);
     atomic_store(&m->connected,1);refresh_alive();assert(atomic_load(&gAlive));

@@ -11,9 +11,24 @@ int main(void) { @autoreleasepool {
     for(NSString *source in @[@"instrument",@"line",@"inst-mic",@"mic"]) {
         NSDictionary *s=@{@"schema":@1,@"source":source,@"meterSource":@"output"};
         assert(UX2SaveSettings(path,s,&error));
-        assert([UX2LoadSettings(path,&error) isEqual:s]); // newly read, not cached state
+        NSMutableDictionary *expected=[s mutableCopy]; expected[@"channelMode"]=@"stereo";
+        assert([UX2LoadSettings(path,&error) isEqual:expected]); // newly read, not cached state
+    }
+    // A real legacy JSON file retains its source and gains only the stereo default.
+    assert([@"{\"schema\":1,\"source\":\"line\",\"meterSource\":\"off\"}" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL]);
+    NSDictionary *legacy=UX2LoadSettings(path,&error);
+    assert([legacy[@"source"] isEqual:@"line"] && [legacy[@"channelMode"] isEqual:@"stereo"]);
+    for(NSString *mode in @[@"left-mono",@"right-mono",@"swap",@"stereo"]) {
+        NSDictionary *s=@{@"schema":@1,@"source":@"mic",@"meterSource":@"input",@"channelMode":mode};
+        assert(UX2SaveSettings(path,s,&error));
+        assert([UX2LoadSettings(path,&error) isEqual:s]);
     }
     NSDictionary *saved=UX2LoadSettings(path,&error);
+    for(id mode in @[@"bogus",@7,NSNull.null]) {
+        NSMutableDictionary *bad=[saved mutableCopy]; bad[@"channelMode"]=mode;
+        assert(!UX2SaveSettings(path,bad,&error));
+        assert([UX2LoadSettings(path,NULL) isEqual:saved]);
+    }
     assert(!UX2SaveSettings(path,@{@"schema":@1,@"source":@"bogus",@"meterSource":@"input"},&error));
     assert([UX2LoadSettings(path,NULL) isEqual:saved]);
     chmod(dir,0777);

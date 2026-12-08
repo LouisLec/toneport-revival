@@ -34,7 +34,7 @@ fix(data)
 with open(path,'wb') as f: plistlib.dump(data,f)
 PY
 pkgbuild --root "$STAGE" --ownership recommended --component-plist build/package-components.plist \
-  --scripts packaging/scripts --identifier io.toneport.revival.installer --version 0.1.0 \
+  --scripts packaging/scripts --identifier io.toneport.revival.installer --version 0.2.0 \
   --install-location / 'build/TonePort-Revival.pkg'
 pkgutil --check-signature 'build/TonePort-Revival.pkg' || true
 printf '%s\n' "Built local installer: $ROOT/build/TonePort-Revival.pkg"
